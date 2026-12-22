@@ -1,192 +1,52 @@
-# SignEase 🤟
+# SignEase
 
-**Breaking Barriers with AI-powered Sign Language Communication**
+SignEase is a webcam-based **ASL alphabet recognition prototype**. It converts an individual hand pose into a candidate label and shows the model's confidence. It does not translate continuous signed conversations, infer ASL grammar, or replace an interpreter.
 
-SignEase is a revolutionary AI-powered platform designed to bridge the communication gap between hearing and hearing-impaired communities through real-time sign language translation and learning.
+## What the prototype demonstrates
 
-## 🌟 Features
+- **Live recognition:** The React client sends webcam frames to FastAPI. The backend uses MediaPipe to extract 21 hand landmarks (63 coordinates), normalizes them, then runs a TensorFlow/Keras classifier. The UI displays a label and confidence.
+- **Practice and calibration experiments:** The UI includes learning and custom-sign screens. The backend can extract normalized landmarks and store sample-based custom prototypes; it does not retrain the base classifier on a user's samples.
+- **Current limits:** The prototype is not validated end-to-end for personalized calibration, learning progress, or production account isolation. The backend falls back to guest storage; custom deletion is a stub. No independent accuracy, latency, or cross-signer benchmark is published here.
 
-- **Real-time Sign Language Translation**: Convert ASL gestures to text using advanced AI
-- **Interactive Learning Mode**: Learn sign language with guided lessons and 3D hand coaching
-- **Custom Sign Creation**: Create and train custom signs for personalized communication
-- **User Authentication**: Secure login with Firebase and Supabase integration
-- **Translation History**: Track your learning progress and translation history
-- **Emergency Kit**: Quick access to essential signs for emergency situations
-- **3D Hand Visualization**: Interactive 3D hand model for better learning
-- **Video Call Integration**: Real-time communication support
+## Run locally
 
-## 🚀 Tech Stack
+Use Python 3.10 and Node.js 22.12 or newer in the 22.x line (the frontend uses Vite 7). Run each server in a separate terminal from the repository root.
 
-### Frontend
-- **React 19** with Vite
-- **Three.js** for 3D hand visualization
-- **React Three Fiber** for 3D components
-- **Firebase** for authentication
-- **Supabase** for database
-- **React Webcam** for camera integration
+**Backend**
 
-### Backend
-- **FastAPI** with Python
-- **TensorFlow** for AI model inference
-- **MediaPipe** for hand landmark detection
-- **OpenCV** for image processing
-- **Uvicorn** as ASGI server
-
-### AI/ML
-- **Custom CNN Model** trained on ASL alphabet dataset
-- **Hand Landmark Detection** using MediaPipe
-- **Real-time Prediction** with confidence scoring
-
-## 📁 Project Structure
-
-```
-signease/
-├── frontend/                 # React frontend application
-│   ├── src/
-│   │   ├── components/      # React components
-│   │   ├── pages/          # Page components
-│   │   ├── contexts/       # React contexts
-│   │   └── hooks/          # Custom hooks
-│   └── public/             # Static assets
-├── backend/                 # FastAPI backend
-│   ├── app/                # Main application code
-│   ├── data/               # Training data
-│   ├── models/             # Trained AI models
-│   └── custom_store/       # Custom sign storage
-├── processed/              # Processed training data
-└── start_servers.bat       # Development server startup script
+```sh
+cd backend
+python -m venv venv
+# Windows PowerShell: .\venv\Scripts\Activate.ps1
+# macOS/Linux: source venv/bin/activate
+python -m pip install -r requirements.txt
+python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-## 🛠️ Installation & Setup
+The backend loads `backend/models/asl_model.h5`, `labels.json`, and `norm.json` at startup. If your checkout does not contain the trained weights, you need the matching model artifact before the prediction API can start. The label list alone is not a trained model.
 
-### Prerequisites
-- Python 3.10
-- Node.js 16+
-- npm or yarn
+**Frontend**
 
-### Backend Setup
-
-1. **Navigate to backend directory:**
-   ```bash
-   cd backend
-   ```
-
-2. **Create virtual environment:**
-   ```bash
-   python -m venv venv
-   ```
-
-3. **Activate virtual environment:**
-   ```bash
-   # Windows
-   venv\Scripts\activate
-   
-   # macOS/Linux
-   source venv/bin/activate
-   ```
-
-4. **Install dependencies:**
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-### Frontend Setup
-
-1. **Navigate to frontend directory:**
-   ```bash
-   cd frontend
-   ```
-
-2. **Install dependencies:**
-   ```bash
-   npm install
-   ```
-
-## 🚀 Running the Application
-
-### Quick Start (Windows)
-Use the provided batch script to start both servers:
-```bash
-start_servers.bat
+```sh
+cd frontend
+npm install
+npm run dev
 ```
 
-### Manual Start
+Open [localhost:5173](http://localhost:5173), use the guest option, and grant camera access. The default API address is `http://localhost:8000`; set `VITE_API_BASE` in the frontend environment if you run the API elsewhere. On Windows, `start_servers.bat` is also available after dependencies are installed.
 
-1. **Start Backend Server:**
-   ```bash
-   cd backend
-   python -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
-   ```
+## Quick smoke check
 
-2. **Start Frontend Server:**
-   ```bash
-   cd frontend
-   npm run dev
-   ```
+1. Open [the FastAPI docs](http://localhost:8000/docs). Confirm that `POST /predict` is listed.
+2. In the frontend's camera view, hold a static alphabet hand pose in frame and confirm that a prediction is returned. Repeat with a few different poses to check that the feed updates. This checks the wiring, not model accuracy.
+3. If a prediction is missing, check the backend log for a missing model artifact or request error and confirm that the browser granted camera permission.
 
-3. **Access the Application:**
-   - Frontend: http://localhost:5173
-   - Backend API: http://localhost:8000
-   - API Documentation: http://localhost:8000/docs
+Other experimental routes include `POST /extract` (static-frame landmarks), `POST /custom/add` (custom samples), and `GET /custom/list` (labels and prototype count). The live API docs are the source of truth for the full endpoint list.
 
-## 🎯 Usage
+## Repository guide
 
-### Real-time Translation
-1. Open the application in your browser
-2. Allow camera permissions
-3. Sign letters A-Z in front of the camera
-4. View real-time predictions with confidence scores
+- [Frontend](frontend): React, Vite, webcam capture, Firebase auth UI, and Three.js practice components.
+- [Backend](backend): FastAPI, MediaPipe, OpenCV, and TensorFlow/Keras inference.
+- [Model labels](backend/models/labels.json): the exact classifier vocabulary in this checkout.
 
-### Learning Mode
-1. Navigate to the Learning section
-2. Follow guided lessons with 3D hand demonstrations
-3. Practice with interactive exercises
-4. Track your progress
-
-### Custom Signs
-1. Go to Custom Signs section
-2. Record samples of your custom sign
-3. Train the model on your data
-4. Use your custom signs for translation
-
-## 🔧 API Endpoints
-
-- `POST /predict` - Real-time sign language prediction
-- `GET /custom/labels` - Get available custom signs
-- `POST /custom/add` - Add new custom sign samples
-- `GET /history` - Get user translation history
-- `POST /history/save` - Save translation to history
-
-## 📊 Model Information
-
-- **Dataset**: ASL Alphabet with 30 classes (A-Z, SPACE, DELETE, NOTHING)
-- **Architecture**: Custom CNN with MediaPipe hand landmarks
-- **Training Data**: 3000+ samples per class
-- **Accuracy**: Optimized for real-time performance
-
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add some amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
-
-## 📝 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## 🙏 Acknowledgments
-
-- MediaPipe team for hand landmark detection
-- TensorFlow team for the ML framework
-- ASL alphabet dataset contributors
-- React and Three.js communities
-
-## 📞 Support
-
-For support, email support@signease.com or join our Discord community.
-
----
-
-**Made with ❤️ for the deaf and hard-of-hearing community**
+Contributions are welcome via a feature branch and pull request. For model changes, include the evaluation split and reproducible commands rather than an accuracy claim without a test protocol.
